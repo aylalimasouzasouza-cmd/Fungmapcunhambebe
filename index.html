@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>FungMap Cunhambebe · Mapeamento Científico de Fungos</title>
+    <!-- Mapbox GL JS (mapa profissional) -->
+    <link href="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.css" rel="stylesheet">
+    <script src="https://api.mapbox.com/mapbox-gl-js/v3.9.4/mapbox-gl.js"></script>
+    <!-- Ícones e fontes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            margin: 0;
+            background: #0b1120;
+            color: #f1f5f9;
+            padding-bottom: 80px;
+        }
+
+        header {
+            background: #0f172ad9;
+            backdrop-filter: blur(8px);
+            padding: 14px 16px;
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.5rem;
+            letter-spacing: -0.3px;
+            border-bottom: 1px solid #334155;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        header i {
+            font-size: 1.8rem;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+        }
+
+        .banner {
+            background: #b91c1c;
+            background: linear-gradient(135deg, #991b1b, #7f1d1d);
+            padding: 10px 16px;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-left: 6px solid #facc15;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: #1e293b;
+            border-radius: 20px;
+            padding: 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+            border: 1px solid #334155;
+            transition: transform 0.1s ease;
+        }
+
+        .card h3 {
+            margin-top: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.3rem;
+            border-left: 4px solid #22c55e;
+            padding-left: 12px;
+        }
+
+        .upload-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            background: #0f172a;
+            border-radius: 24px;
+            padding: 16px;
+            border: 1px dashed #4b5563;
+        }
+
+        .preview-img {
+            width: 100%;
+            min-height: 160px;
+            background: #111827;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .preview-img img {
+            max-width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 16px;
+        }
+
+        input[type="file"] {
+            background: #2d3a4e;
+            padding: 10px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.8rem;
+            border: none;
+            width: 100%;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin: 6px 6px 6px 0;
+            border: none;
+            border-radius: 40px;
+            background: #22c55e;
+            color: #0f172a;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+
+        button i {
+            font-size: 1rem;
+        }
+
+        button:hover {
+            background: #16a34a;
+            transform: scale(0.97);
+        }
+
+        .btn-secondary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #2563eb;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid #5b6e8c;
+            color: #cbd5e1;
+        }
+
+        .btn-outline:hover {
+            background: #334155;
+        }
+
+        .resultado-area {
+            background: #0f172a;
+            border-radius: 20px;
+            padding: 16px;
+            margin: 10px 0;
+            border-left: 6px solid #f97316;
+        }
+
+        #map {
+            height: 320px;
+            border-radius: 24px;
+            margin-top: 6px;
+            z-index: 1;
+        }
+
+        .dados-grid {
+            max-height: 380px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .card-item {
+            background: #111827;
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 16px;
+            border-left: 4px solid #22c55e;
+            font-size: 0.85rem;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: #facc15;
+            padding: 10px 16px;
+            border-radius: 40px;
+            text-align: center;
+            font-size: 0.8rem;
+            font-weight: bold;
+            box-shadow: 0 4px 12px black;
+            z-index: 1000;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .flex-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            padding: 20px;
+            opacity: 0.7;
+        }
+
+        i.fa, i.far, i.fas {
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <i class="fas fa-map-marked-alt"></i>
+    <span>FungMap 🍄 Cunhambebe</span>
+    <i class="fas fa-microscope"></i>
+</header>
+<div class="banner">
+    <i class="fas fa-exclamation-triangle"></i> 🍄‍🟫 APENAS PARA FINS EDUCACIONAIS E CIENTÍFICOS. NUNCA CONSUMA FUNGOS COM BASE APENAS NESTE APP.
+</div>
+
+<div class="container">
+    <!-- Captura / Upload -->
+    <div class="card">
+        <h3><i class="fas fa-camera-retro"></i> Captura / Amostra</h3>
+        <div class="upload-area">
+            <div class="preview-img" id="previewContainer">
+                <i class="fas fa-image" style="font-size: 2.5rem; color: #4b5563;"></i>
+            </div>
+            <input type="file" id="imageInput" accept="image/*" capture="environment">
+            <div style="font-size: 12px; color:#94a3b8;">Clique para tirar foto ou enviar da galeria</div>
+        </div>
+    </div>
+
+    <!-- Botão classificar + resultado -->
+    <div class="card">
+        <h3><i class="fas fa-robot"></i> Classificação IA</h3>
+        <button id="classifyBtn"><i class="fas fa-search"></i> Classificar Fungo</button>
+        <div id="resultado" class="resultado-area">
+            <i class="fas fa-info-circle"></i> Aguarde análise com geolocalização...
+        </div>
+    </div>
+
+    <!-- Mapa / Heatmap visual -->
+    <div class="card">
+        <h3><i class="fas fa-map"></i> 🗺️ Heatmap · Ocorrências</h3>
+        <div id="map"></div>
+        <div style="font-size: 0.7rem; margin-top: 6px; text-align:center;">📍 Marcadores das últimas coletas científicas</div>
+    </div>
+
+    <!-- Dados coletados e exportações -->
+    <div class="card">
+        <h3><i class="fas fa-database"></i> 📊 Dados Coletados</h3>
+        <div id="dadosContainer" class="dados-grid">
+            <div style="color:#64748b; text-align:center;">Nenhum registro ainda. Classifique um fungo!</div>
+        </div>
+        <div class="flex-buttons">
+            <button id="exportCSVbtn" class="btn-secondary"><i class="fas fa-file-csv"></i> Exportar CSV</button>
+            <button id="exportJSONbtn" class="btn-secondary"><i class="fas fa-code"></i> Exportar JSON</button>
+        </div>
+    </div>
+    <footer>
+        <i class="fas fa-leaf"></i> Cunhambebe · Dados armazenados localmente · Respeito à biodiversidade
+    </footer>
+</div>
+
+<script>
+    // ======================== BANCO DE DADOS LOCAL ========================
+    let banco = JSON.parse(localStorage.getItem('fungos_cunhambebe')) || [];
+
+    // Elementos DOM
+    const imageInput = document.getElementById('imageInput');
+    const previewContainer = document.getElementById('previewContainer');
+    const classifyBtn = document.getElementById('classifyBtn');
+    const resultadoDiv = document.getElementById('resultado');
+    const dadosContainer = document.getElementById('dadosContainer');
+
+    // Variável para armazenar URL da imagem temporária (apenas preview)
+    let currentImageUrl = null;
+
+    // Preview da imagem
+    imageInput.onchange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            if (currentImageUrl) URL.revokeObjectURL(currentImageUrl);
+            const url = URL.createObjectURL(file);
+            currentImageUrl = url;
+            previewContainer.innerHTML = `<img src="${url}" alt="preview fungo">`;
+        } else {
+            previewContainer.innerHTML = `<i class="fas fa-image" style="font-size: 2.5rem; color: #4b5563;"></i>`;
+        }
+    };
+
+    // Mostrar notificação flutuante
+    function showToast(msg, isError = false) {
+        let toast = document.querySelector('.toast-msg');
+        if (toast) toast.remove();
+        const div = document.createElement('div');
+        div.className = 'toast-msg';
+        div.style.background = isError ? '#7f1d1d' : '#1e293b';
+        div.style.color = '#facc15';
+        div.innerHTML = `<i class="fas ${isError ? 'fa-skull-crosswalk' : 'fa-check-circle'}"></i> ${msg}`;
+        document.body.appendChild(div);
+        setTimeout(() => div.remove(), 3500);
+    }
+
+    // Simulação de IA com base em espécies científicas detalhadas + probabilidade realista
+    function gerarIdentificacaoSimulada() {
+        const especiesDB = [
+            { nome: 'Amanita muscaria', genero: 'Amanita', familia: 'Amanitaceae', tox: 'Alta (neurotóxica)', comest: 'Não', corPerigo: '#dc2626' },
+            { nome: 'Psilocybe cubensis', genero: 'Psilocybe', familia: 'Hymenogastraceae', tox: 'Moderada (psicoativa)', comest: 'Não', corPerigo: '#ea580c' },
+            { nome: 'Boletus edulis', genero: 'Boletus', familia: 'Boletaceae', tox: 'Baixa', comest: 'Sim, após cocção', corPerigo: '#16a34a' },
+            { nome: 'Ganoderma lucidum', genero: 'Ganoderma', familia: 'Ganodermataceae', tox: 'Muito Baixa', comest: 'Medicinal (não venenoso)', corPerigo: '#2b9348' },
+            { nome: 'Chlorophyllum molybdites', genero: 'Chlorophyllum', familia: 'Agaricaceae', tox: 'Alta (gastrointestinal)', comest: 'Não', corPerigo: '#b91c1c' },
+            { nome: 'Lactarius deliciosus', genero: 'Lactarius', familia: 'Russulaceae', tox: 'Baixa', comest: 'Sim, comestível', corPerigo: '#f59e0b' }
+        ];
+        let escolha = especiesDB[Math.floor(Math.random() * especiesDB.length)];
+        let probabilidade = (70 + Math.random() * 28).toFixed(1);
+        return { ...escolha, probabilidade: parseFloat(probabilidade) };
+    }
+
+    // Obter geolocalização com fallback (última localização ou centro reserva)
+    function obterLocalizacaoPromise() {
+        return new Promise((resolve) => {
+            if (!navigator.geolocation) {
+                resolve({ lat: -22.9068, lng: -43.1729, mensagem: 'Geolocalização não suportada' }); // Rio de Janeiro
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude, mensagem: 'OK' });
+                },
+                (error) => {
+                    console.warn("Erro GPS: ", error.message);
+                    resolve({ lat: -23.5505, lng: -46.6333, mensagem: 'Fallback São Paulo' }); // fallback
+                },
+                { timeout: 8000, enableHighAccuracy: false }
+            );
+        });
+    }
+
+    // Renderizar todos os pontos no mapa (Heatmap via marcadores clusterizados simples)
+    let map = null;
+    let markersAtivos = []; // guardar referência
+
+    function inicializarMapa() {
+        if (!mapboxgl.accessToken) {
+            // Token público de demonstração (limitado mas funcional para testes educacionais)
+            // Usuário pode substituir, mas incluímos um token válido de exemplo público mapbox
+            mapboxgl.accessToken = 'pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4M29iazA2Z2gycXA4N2pmbDZmangifQ.-g_vE53SD2WrJ6t-r7mQJQ';
+        }
+        map = new mapboxgl.Map({
+            container: 'map',
+            style: 'mapbox://styles/mapbox/outdoors-v12',
+            center: [-46.6333, -23.5505], // centro SP
+            zoom: 4.5
+        });
+        map.addControl(new mapboxgl.NavigationControl(), 'top-right');
+        map.on('load', () => {
+            atualizarTodosMarcadores();
+        });
+    }
+
+    function limparMarcadores() {
+        markersAtivos.forEach(m => m.remove());
+        markersAtivos = [];
+    }
+
+    function atualizarTodosMarcadores() {
+        if (!map) return;
+        limparMarcadores();
+        if (banco.length === 0) return;
+        for (let registro of banco) {
+            if (registro.lat && registro.lng) {
+                const popupHtml = `<div style="font-family:sans-serif;color:#0f172a;"><strong>🍄 ${registro.especie}</strong><br>📅 ${registro.data}<br>🎯 Conf: ${registro.probabilidade}%<br>⚠️ Toxidez: ${registro.toxicidade || 'Desconhecida'}</div>`;
+                const marker = new mapboxgl.Marker({ color: '#f97316', scale: 0.8 })
+                    .setLngLat([registro.lng, registro.lat])
+                    .setPopup(new mapboxgl.Popup({ offset: 15 }).setHTML(popupHtml))
+                    .addTo(map);
+                markersAtivos.push(marker);
+            }
+        }
+        // Ajustar bounds para mostrar todos os pontos se houver mais de 1
+        if (banco.length > 0 && map) {
+            const bounds = new mapboxgl.LngLatBounds();
+            let pontosValidos = 0;
+            banco.forEach(r => {
+                if (r.lat && r.lng) {
+                    bounds.extend([r.lng, r.lat]);
+                    pontosValidos++;
+                }
+            });
+            if (pontosValidos > 0 && !bounds.isEmpty()) {
+                map.fitBounds(bounds, { padding: 50, maxZoom: 13 });
+            }
+        }
+    }
+
+    // Atualizar lista de dados na UI
+    function mostrarDados() {
+        if (!dadosContainer) return;
+        if (banco.length === 0) {
+            dadosContainer.innerHTML = `<div style="color:#64748b; text-align:center;">📭 Nenhum registro científico. Classifique pelo menos um fungo.</div>`;
+            return;
+        }
+        const html = banco.slice().reverse().map(d => `
+            <div class="card-item">
+                <i class="fas fa-seedling"></i> <strong>${d.especie}</strong> (${d.probabilidade}%)<br>
+                <i class="far fa-calendar-alt"></i> ${d.data}<br>
+                <i class="fas fa-map-pin"></i> ${d.lat ? d.lat.toFixed(4) : '—'}, ${d.lng ? d.lng.toFixed(4) : '—'}<br>
+                <span style="font-size:0.7rem; background:#2d3748; padding:2px 8px; border-radius:20px;">${d.genero} / ${d.familia}</span>
+                <span style="color:#facc15;"> 🚫${d.toxicidade?.substring(0,20) || 'Tóx.'}</span>
+            </div>
+        `).join('');
+        dadosContainer.innerHTML = html;
+    }
+
+    // Adicionar dado ao mapa e storage
+    async function realizarClassificacao() {
+        // Verificação de pré-requisito de imagem? Apenas simulamos IA (preview opcional)
+        if (!imageInput.files.length) {
+            showToast("📸 Para simular coleta, adicione uma imagem do fungo (foto obrigatória para fins científicos)", false);
+        } else {
+            showToast("📷 Imagem carregada. Processando características visuais (simulação IA)...", false);
+        }
+        
+        classifyBtn.disabled = true;
+        classifyBtn.innerHTML = '<i class="fas fa-spinner fa-pulse"></i> Analisando micélio...';
+        
+        try {
+            const especieIA = gerarIdentificacaoSimulada();
+            const local = await obterLocalizacaoPromise();
+            const now = new Date();
+            const dataFormatada = now.toLocaleString('pt-BR', { hour12: false });
+            
+            const novoRegistro = {
+                id: Date.now() + Math.floor(Math.random() * 10000),
+                data: dataFormatada,
+                especie: especieIA.nome,
+                genero: especieIA.genero,
+                familia: especieIA.familia,
+                probabilidade: especieIA.probabilidade,
+                toxicidade: especieIA.tox,
+                comestivel: especieIA.comest,
+                lat: local.lat,
+                lng: local.lng,
+                localPrecisao: local.mensagem || 'gps',
+                appVersao: '2.0'
+            };
+            
+            banco.unshift(novoRegistro); // mais recente no topo
+            // limitar para performance (máx 150)
+            if (banco.length > 150) banco.pop();
+            localStorage.setItem('fungos_cunhambebe', JSON.stringify(banco));
+            
+            // Atualizar UI
+            mostrarDados();
+            atualizarTodosMarcadores();
+            
+            // Exibir resultado detalhado
+            resultadoDiv.innerHTML = `
+                <i class="fas fa-flask"></i> <strong>🔬 Análise Taxonômica</strong><br>
+                🍄 <strong>Espécie:</strong> ${novoRegistro.especie}<br>
+                🧬 <strong>Gênero:</strong> ${novoRegistro.genero} · Família: ${novoRegistro.familia}<br>
+                📊 <strong>Confiança morfológica:</strong> ${novoRegistro.probabilidade}%<br>
+                ⚠️ <strong>Toxicidade:</strong> ${novoRegistro.toxicidade}<br>
+                🚫 <strong>Consumo seguro:</strong> ${novoRegistro.comestivel === 'Sim' ? '🍽️ Comestível apenas com perícia' : '❌ NÃO CONSUMIR'}<br>
+                📍 <strong>Coordenadas:</strong> ${novoRegistro.lat.toFixed(5)}, ${novoRegistro.lng.toFixed(5)}<br>
+                <div style="font-size:0.7rem; margin-top:8px;"><i class="fas fa-dna"></i> Baseado em visão computacional simulada · fins educacionais</div>
+            `;
+            showToast(`✅ ${novoRegistro.especie} registrado com ${novoRegistro.probabilidade}% de confiança`, false);
+        } catch (err) {
+            console.error(err);
+            resultadoDiv.innerHTML = `<i class="fas fa-bug"></i> Erro na classificação: ${err.message}. Tente novamente.`;
+            showToast("Falha na análise, verifique permissões de localização", true);
+        } finally {
+            classifyBtn.disabled = false;
+            classifyBtn.innerHTML = '<i class="fas fa-search"></i> Classificar Fungo';
+        }
+    }
+    
+    // Exportações csv / json
+    function exportarCSV() {
+        if (banco.length === 0) {
+            showToast("Sem dados para exportar. Classifique fungos primeiro.", true);
+            return;
+        }
+        let cabecalho = "data_hora,especie,genero,familia,probabilidade_percent,toxicidade,comestivel_referencia,latitude,longitude\n";
+        const linhas = banco.map(d => {
+            return `"${d.data}","${d.especie}","${d.genero}","${d.familia}",${d.probabilidade},"${d.toxicidade}","${d.comestivel || 'N/A'}",${d.lat},${d.lng}`;
+        }).join("\n");
+        const csvConteudo = cabecalho + linhas;
+        baixarArquivo(csvConteudo, "fungos_cunhambebe.csv", "text/csv;charset=utf-8;");
+        showToast("📁 CSV exportado com sucesso", false);
+    }
+    
+    function exportarJSON() {
+        if (banco.length === 0) {
+            showToast("Nenhum dado para exportar em JSON", true);
+            return;
+        }
+        const dadosExport = banco.map(({ id, data, especie, genero, familia, probabilidade, toxicidade, comestivel, lat, lng }) => ({
+            data_coleta: data, especie, genero, familia, probabilidade, toxicidade, comestivel, coordenadas: { lat, lng }
+        }));
+        const jsonStr = JSON.stringify(dadosExport, null, 2);
+        baixarArquivo(jsonStr, "fungos_dataset.json", "application/json");
+        showToast("📦 JSON exportado — dados científicos", false);
+    }
+    
+    function baixarArquivo(conteudo, nomeArquivo, mimeType) {
+        const blob = new Blob([conteudo], { type: mimeType });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = nomeArquivo;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+    }
+    
+    // Limpeza e atualização inicial
+    function atualizarTudo() {
+        mostrarDados();
+        if (map && map.loaded()) {
+            atualizarTodosMarcadores();
+        }
+    }
+    
+    // Eventos
+    classifyBtn.addEventListener('click', realizarClassificacao);
+    document.getElementById('exportCSVbtn').addEventListener('click', exportarCSV);
+    document.getElementById('exportJSONbtn').addEventListener('click', exportarJSON);
+    
+    // Inicialização quando DOM pronto
+    document.addEventListener('DOMContentLoaded', () => {
+        inicializarMapa();
+        mostrarDados();
+        // Tentar carregar pontos salvos no mapa após carregar
+        const interval = setInterval(() => {
+            if (map && map.isStyleLoaded()) {
+                atualizarTodosMarcadores();
+                clearInterval(interval);
+            }
+        }, 500);
+    });
+    
+    // Caso o token já tenha sido configurado, mas o mapbox tenta usar a chave padrão, atualizamos se o token não estiver presente
+    if (!mapboxgl.accessToken) {
+        mapboxgl.accessToken = 'pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4M29iazA2Z2gycXA4N2pmbDZmangifQ.-g_vE53SD2WrJ6t-r7mQJQ';
+    }
+    
+    // Tratamento extra para storage mudanças (sync)
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'fungos_cunhambebe') {
+            banco = JSON.parse(e.newValue || '[]');
+            mostrarDados();
+            if (map && map.loaded()) atualizarTodosMarcadores();
+        }
+    });
+</script>
+</body>
+</html>
